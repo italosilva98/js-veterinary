@@ -1,0 +1,605 @@
+.page-container {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.page-header {
+  margin-bottom: 1.5rem;
+}
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  h1 {
+    font-size: 1.75rem;
+    color: var(--text-color);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+
+    i {
+      color: var(--primary-color);
+    }
+  }
+}
+
+.filters-card {
+  background: var(--surface-card);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--surface-border);
+}
+
+.filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.filter-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-color-secondary);
+  }
+}
+
+.clinicas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 1.5rem;
+}
+
+.clinica-card {
+  background: var(--surface-card);
+  border-radius: 12px;
+  padding: 1.25rem;
+  border: 1px solid var(--surface-border);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  &.inativa {
+    opacity: 0.7;
+  }
+}
+
+.clinica-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--surface-border);
+
+  h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    color: var(--text-color);
+  }
+}
+
+.clinica-totals {
+  text-align: right;
+}
+
+.saldo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(34, 197, 94, 0.15);
+  color: #22c55e;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+
+  i {
+    font-size: 0.75rem;
+  }
+
+  &.excedente-badge {
+    background: rgba(59, 130, 246, 0.15);
+    color: #3b82f6;
+  }
+}
+
+.total-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-color-secondary);
+}
+
+.total-value {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #f59e0b;
+
+  &.zero {
+    color: #22c55e;
+  }
+}
+
+// Histórico mensal
+.historico-mensal {
+  margin-top: 0.5rem;
+}
+
+.historico-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--surface-border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-color-secondary);
+  text-transform: uppercase;
+
+  span:not(:first-child) {
+    text-align: right;
+  }
+}
+
+.historico-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--surface-100);
+  font-size: 0.875rem;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.mes-receita {
+  text-align: right;
+  color: var(--text-color);
+}
+
+.mes-nome {
+  color: var(--text-color);
+  font-weight: 500;
+}
+
+.mes-receita {
+  text-align: right;
+  color: var(--text-color);
+}
+
+.mes-pendente {
+  text-align: right;
+  font-weight: 600;
+  color: #f59e0b;
+
+  &.zero {
+    color: #22c55e;
+  }
+}
+
+.historico-empty {
+  text-align: center;
+  padding: 1.5rem;
+  color: var(--text-color-secondary);
+  font-size: 0.875rem;
+}
+
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 3rem;
+  background: var(--surface-card);
+  border-radius: 12px;
+  border: 1px solid var(--surface-border);
+
+  i {
+    font-size: 3rem;
+    color: var(--text-color-secondary);
+    margin-bottom: 1rem;
+  }
+
+  h3 {
+    margin: 0 0 0.5rem 0;
+    color: var(--text-color);
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-color-secondary);
+  }
+}
+
+// Formulário de pagamento
+.form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-color-secondary);
+  }
+}
+
+.payment-info {
+  background: var(--surface-ground);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.25rem 0;
+}
+
+.info-label {
+  font-size: 0.875rem;
+  color: var(--text-color-secondary);
+}
+
+.info-value {
+  font-weight: 600;
+  color: var(--text-color);
+
+  &.pending {
+    color: #f59e0b;
+    font-size: 1.1rem;
+  }
+
+  &.saldo {
+    color: #22c55e;
+    font-size: 1rem;
+  }
+}
+
+.payment-preview {
+  background: var(--surface-ground);
+  border-radius: 8px;
+  padding: 1rem;
+  border-left: 3px solid var(--primary-color);
+
+  h4 {
+    margin: 0 0 0.5rem 0;
+    font-size: 0.9rem;
+    color: var(--primary-color);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  p {
+    margin: 0 0 0.75rem 0;
+    font-size: 0.8rem;
+    color: var(--text-color-secondary);
+  }
+}
+
+.preview-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--surface-border);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  span:last-child {
+    font-weight: 600;
+    color: #22c55e;
+  }
+
+  &.excedente {
+    background: rgba(34, 197, 94, 0.1);
+    margin: 0.5rem -0.5rem -0.5rem;
+    padding: 0.75rem 0.5rem;
+    border-radius: 0 0 5px 5px;
+    border-bottom: none;
+
+    span {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: #22c55e;
+    }
+
+    .valor-excedente {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+  }
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+// Seção de Pagamentos Recentes
+.pagamentos-recentes-section {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 2px solid var(--surface-border);
+
+  h2 {
+    font-size: 1.25rem;
+    color: var(--text-color);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.25rem 0;
+
+    i {
+      color: var(--primary-color);
+    }
+  }
+
+  .section-subtitle {
+    margin: 0 0 1.25rem 0;
+    color: var(--text-color-secondary);
+    font-size: 0.875rem;
+  }
+}
+
+.pagamentos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pagamento-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface-card);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--surface-border);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+}
+
+.pagamento-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.pagamento-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+
+  .clinica-nome {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--text-color);
+  }
+
+  .data-anestesia {
+    font-size: 0.8rem;
+    color: var(--text-color-secondary);
+    background: var(--surface-ground);
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+  }
+}
+
+.pagamento-detalhes {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+  color: var(--text-color-secondary);
+  margin-bottom: 0.75rem;
+
+  .paciente {
+    font-weight: 500;
+    color: var(--text-color);
+  }
+}
+
+.pagamento-valores {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.valor-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+
+  .label {
+    color: var(--text-color-secondary);
+  }
+
+  .valor {
+    font-weight: 600;
+    color: var(--text-color);
+  }
+
+  &.pago .valor {
+    color: #22c55e;
+  }
+
+  &.data .valor {
+    color: var(--primary-color);
+  }
+
+  &.excedente {
+    background: rgba(34, 197, 94, 0.1);
+    padding: 0.35rem 0.6rem;
+    border-radius: 6px;
+
+    .label {
+      color: #22c55e;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+
+      i {
+        font-size: 0.8rem;
+      }
+    }
+
+    .valor {
+      color: #22c55e;
+      font-weight: 700;
+    }
+  }
+}
+
+.pagamento-actions {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  margin-left: 1rem;
+}
+
+// Dialog de Edição
+.edit-info {
+  background: var(--surface-ground);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.35rem 0;
+    font-size: 0.875rem;
+
+    .label {
+      color: var(--text-color-secondary);
+    }
+
+    .value {
+      font-weight: 500;
+      color: var(--text-color);
+    }
+  }
+}
+
+.form-field .hint {
+  color: var(--text-color-secondary);
+  font-size: 0.75rem;
+}
+
+:host ::ng-deep {
+  .p-dialog-content {
+    padding: 1.5rem;
+  }
+
+  .p-select, .p-datepicker, .p-inputnumber {
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .header-content {
+    h1 {
+      font-size: 1.35rem;
+    }
+  }
+
+  .filters-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .clinicas-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .clinica-header {
+    flex-direction: column;
+    gap: 0.75rem;
+
+    .clinica-totals {
+      text-align: left;
+    }
+  }
+
+  .pagamento-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .pagamento-actions {
+    margin-left: 0;
+    align-self: flex-end;
+  }
+
+  .pagamento-valores {
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-content {
+    h1 {
+      font-size: 1.2rem;
+    }
+  }
+
+  .filters-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .historico-header,
+  .historico-row {
+    font-size: 0.8rem;
+  }
+
+  .pagamento-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .pagamento-valores {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .valor-item {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

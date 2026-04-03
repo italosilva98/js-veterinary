@@ -1,0 +1,482 @@
+<div class="page-container">
+  <p-toast></p-toast>
+  <p-confirmDialog></p-confirmDialog>
+
+  <header class="page-header">
+    <div class="header-content">
+      <h1><i class="pi pi-building"></i> Clínicas</h1>
+      <p-button
+        icon="pi pi-plus"
+        label="Nova Clínica"
+        (onClick)="openNewDialog()"
+        [rounded]="true">
+      </p-button>
+    </div>
+  </header>
+
+  <!-- Filtros -->
+  <div class="filters-section">
+    <div class="filter-group">
+      <p-select
+        [options]="clinicaOptions()"
+        [(ngModel)]="clinicaSelecionada"
+        placeholder="Filtrar por clínica"
+        [style]="{ minWidth: '200px' }">
+      </p-select>
+    </div>
+    <div class="filter-group toggle-group">
+      <p-toggleSwitch [(ngModel)]="mostrarInativas"></p-toggleSwitch>
+      <label>Mostrar inativas</label>
+    </div>
+  </div>
+
+  <!-- Cards de Totais -->
+  <div class="totals-grid">
+    <div class="total-card">
+      <div class="total-icon">
+        <i class="pi pi-building"></i>
+      </div>
+      <div class="total-info">
+        <span class="total-value">{{ totaisGerais().totalClinicas }}</span>
+        <span class="total-label">Clínicas</span>
+      </div>
+    </div>
+    <div class="total-card">
+      <div class="total-icon">
+        <i class="pi pi-heart"></i>
+      </div>
+      <div class="total-info">
+        <span class="total-value">{{ totaisGerais().totalAnestesias }}</span>
+        <span class="total-label">Anestesias</span>
+      </div>
+    </div>
+    <div class="total-card">
+      <div class="total-icon success">
+        <i class="pi pi-check-circle"></i>
+      </div>
+      <div class="total-info">
+        <span class="total-value success">{{ formatCurrency(totaisGerais().valorPago) }}</span>
+        <span class="total-label">Total Recebido</span>
+      </div>
+    </div>
+    <div class="total-card">
+      <div class="total-icon warning">
+        <i class="pi pi-clock"></i>
+      </div>
+      <div class="total-info">
+        <span class="total-value warning">{{ formatCurrency(totaisGerais().valorPendente) }}</span>
+        <span class="total-label">Total Pendente</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de Clínicas -->
+  <div class="clinicas-list">
+    @for (resumo of resumosClinicas(); track resumo.clinica.id) {
+      <div class="clinica-card" [class.inativa]="!resumo.clinica.ativo" [class.expanded]="clinicaExpandida() === resumo.clinica.id">
+        <!-- Header da Clínica -->
+        <div class="clinica-header" (click)="toggleClinica(resumo.clinica.id)">
+          <div class="clinica-info">
+            <div class="clinica-name">
+              <h3>{{ resumo.clinica.nome }}</h3>
+              @if (!resumo.clinica.ativo) {
+                <p-tag value="Inativa" severity="secondary"></p-tag>
+              }
+              <button class="edit-btn" (click)="openEditDialog(resumo.clinica, $event)" title="Editar clínica">
+                <i class="pi pi-pencil"></i>
+              </button>
+            </div>
+            <div class="clinica-stats">
+              <span class="stat">
+                <i class="pi pi-heart"></i>
+                {{ resumo.totalAnestesias }} anestesias
+              </span>
+              <span class="stat total">
+                <i class="pi pi-money-bill"></i>
+                {{ formatCurrency(resumo.valorTotal) }}
+              </span>
+            </div>
+            <!-- Botões de ação da clínica -->
+            <div class="clinica-actions">
+              <p-button
+                icon="pi pi-plus"
+                label="Nova Anestesia"
+                [text]="true"
+                size="small"
+                (onClick)="openNewAnestesiaDialog(resumo.clinica, $event)">
+              </p-button>
+              <p-button
+                icon="pi pi-history"
+                label="Histórico"
+                [text]="true"
+                size="small"
+                severity="secondary"
+                (onClick)="openHistoricoDialog(resumo, $event)">
+              </p-button>
+            </div>
+          </div>
+
+          <div class="clinica-status">
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="getPercentualPago(resumo)"></div>
+            </div>
+            <div class="status-values">
+              <span class="pago">
+                <i class="pi pi-check"></i>
+                {{ formatCurrency(resumo.valorPago) }}
+              </span>
+              @if (resumo.valorPendente > 0) {
+                <span class="pendente">
+                  <i class="pi pi-clock"></i>
+                  {{ formatCurrency(resumo.valorPendente) }}
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="expand-icon">
+            <i class="pi" [class.pi-chevron-down]="clinicaExpandida() !== resumo.clinica.id" [class.pi-chevron-up]="clinicaExpandida() === resumo.clinica.id"></i>
+          </div>
+        </div>
+
+        <!-- Histórico Mensal (expansível) -->
+        @if (clinicaExpandida() === resumo.clinica.id) {
+          <div class="clinica-historico">
+            <h4>Histórico Mensal</h4>
+
+            @if (resumo.historicoMensal.length > 0) {
+              <div class="historico-table">
+                <div class="historico-header-row">
+                  <span>Mês</span>
+                  <span>Qtd</span>
+                  <span>Total</span>
+                  <span>Pago</span>
+                  <span>Pendente</span>
+                </div>
+                @for (mes of resumo.historicoMensal; track mes.mesAno) {
+                  <div class="historico-row" [class.has-pendente]="mes.valorPendente > 0">
+                    <span class="mes-nome">{{ mes.mesNome }}</span>
+                    <span class="qtd">{{ mes.totalAnestesias }}</span>
+                    <span class="total">{{ formatCurrency(mes.valorTotal) }}</span>
+                    <span class="pago">{{ formatCurrency(mes.valorPago) }}</span>
+                    <span class="pendente" [class.zero]="mes.valorPendente === 0">
+                      {{ formatCurrency(mes.valorPendente) }}
+                    </span>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-historico">
+                <i class="pi pi-info-circle"></i>
+                <p>Nenhuma anestesia registrada para esta clínica</p>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    } @empty {
+      <div class="empty-state">
+        <i class="pi pi-building"></i>
+        <h3>Nenhuma clínica encontrada</h3>
+        <p>Ajuste os filtros ou cadastre novas clínicas</p>
+        <p-button
+          icon="pi pi-plus"
+          label="Cadastrar Clínica"
+          (onClick)="openNewDialog()"
+          [rounded]="true"
+          class="mt-6">
+
+        </p-button>
+      </div>
+    }
+  </div>
+
+  <!-- Dialog de Cadastro/Edição de Clínica -->
+  <p-dialog
+    [(visible)]="dialogVisible"
+    [header]="editingClinica ? 'Editar Clínica' : 'Nova Clínica'"
+    [modal]="true"
+    [style]="{width: '95vw', maxWidth: '400px'}"
+    [draggable]="false"
+    [resizable]="false"
+    [closable]="true">
+
+    <div class="dialog-content">
+      <div class="form-field">
+        <label for="nome">Nome da Clínica *</label>
+        <input
+          id="nome"
+          type="text"
+          pInputText
+          [(ngModel)]="clinicaForm.nome"
+          placeholder="Ex: Clínica Vet Center"
+          class="w-full" />
+      </div>
+
+      <div class="form-field">
+        <label for="contato">Contato</label>
+        <input
+          id="contato"
+          type="text"
+          pInputText
+          [(ngModel)]="clinicaForm.contato"
+          placeholder="Telefone ou email"
+          class="w-full" />
+      </div>
+
+      <div class="form-field toggle-field">
+        <p-toggleSwitch [(ngModel)]="clinicaForm.ativo"></p-toggleSwitch>
+        <label>Clínica ativa</label>
+      </div>
+    </div>
+
+    <ng-template #footer>
+      <div class="dialog-footer">
+        <p-button
+          label="Cancelar"
+          icon="pi pi-times"
+          [text]="true"
+          (onClick)="closeDialog()">
+        </p-button>
+        <p-button
+          label="Salvar"
+          icon="pi pi-check"
+          (onClick)="saveClinica()">
+        </p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Dialog de Cadastro/Edição de Anestesia -->
+  <p-dialog
+    [(visible)]="anestesiaDialogVisible"
+    [header]="anestesiaEditMode ? 'Editar Anestesia' : 'Nova Anestesia'"
+    [modal]="true"
+    [style]="{width: '95vw', maxWidth: '450px'}"
+    [draggable]="false"
+    [resizable]="false"
+    [closable]="true">
+
+    <div class="dialog-content">
+      <div class="clinica-badge">
+        <i class="pi pi-building"></i>
+        <span>{{ anestesiaClinicaNome }}</span>
+      </div>
+
+      <div class="form-field">
+        <label for="anestesia-data">Data *</label>
+        <p-datepicker
+          id="anestesia-data"
+          [(ngModel)]="anestesiaForm.data"
+          dateFormat="dd/mm/yy"
+          [showIcon]="true"
+          [showOnFocus]="false"
+          appendTo="body"
+          styleClass="w-full">
+        </p-datepicker>
+      </div>
+
+      <div class="form-field">
+        <label for="anestesia-valor">Valor *</label>
+        <p-inputNumber
+          id="anestesia-valor"
+          [(ngModel)]="anestesiaForm.valor"
+          mode="currency"
+          currency="BRL"
+          locale="pt-BR"
+          [minFractionDigits]="2"
+          [maxFractionDigits]="2"
+          placeholder="R$ 0,00"
+          styleClass="w-full">
+        </p-inputNumber>
+      </div>
+
+      <div class="form-field">
+        <label for="anestesia-obs">Observação</label>
+        <input
+          id="anestesia-obs"
+          type="text"
+          pInputText
+          [(ngModel)]="anestesiaForm.observacao"
+          placeholder="Opcional"
+          class="w-full" />
+      </div>
+
+      <div class="form-field toggle-field">
+        <p-toggleSwitch [(ngModel)]="anestesiaForm.pago"></p-toggleSwitch>
+        <label>Já foi pago</label>
+      </div>
+    </div>
+
+    <ng-template #footer>
+      <div class="dialog-footer">
+        <p-button
+          label="Cancelar"
+          icon="pi pi-times"
+          [text]="true"
+          (onClick)="closeAnestesiaDialog()">
+        </p-button>
+        <p-button
+          label="Salvar"
+          icon="pi pi-check"
+          (onClick)="saveAnestesia()">
+        </p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Dialog de Histórico Completo -->
+  <p-dialog
+    [(visible)]="historicoDialogVisible"
+    [header]="'Histórico - ' + (historicoClinica?.clinica?.nome || '')"
+    [modal]="true"
+    [style]="{width: '95vw', maxWidth: '800px'}"
+    [draggable]="false"
+    [resizable]="false"
+    [closable]="true">
+
+    <div class="historico-dialog-content">
+      @if (historicoClinica) {
+        <!-- Resumo -->
+        <div class="historico-resumo">
+          <div class="resumo-item">
+            <span class="resumo-label">Total Anestesias</span>
+            <span class="resumo-value">{{ historicoClinica.totalAnestesias }}</span>
+          </div>
+          <div class="resumo-item">
+            <span class="resumo-label">Valor Total</span>
+            <span class="resumo-value">{{ formatCurrency(historicoClinica.valorTotal) }}</span>
+          </div>
+          <div class="resumo-item success">
+            <span class="resumo-label">Total Pago</span>
+            <span class="resumo-value">{{ formatCurrency(historicoClinica.valorPago) }}</span>
+          </div>
+          <div class="resumo-item warning">
+            <span class="resumo-label">Pendente</span>
+            <span class="resumo-value">{{ formatCurrency(historicoClinica.valorPendente) }}</span>
+          </div>
+        </div>
+
+        <!-- Tabela Desktop -->
+        <div class="historico-table-container table-desktop">
+          <p-table
+            [value]="anestesiasHistorico()"
+            [paginator]="true"
+            [rows]="10"
+            [rowsPerPageOptions]="[5, 10, 20]"
+            [tableStyle]="{'min-width': '30rem'}">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Data</th>
+                <th class="text-right">Valor</th>
+                <th>Observação</th>
+                <th class="text-center">Status</th>
+                <th class="text-center">Ações</th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-anestesia>
+              <tr>
+                <td>{{ formatDate(anestesia.data) }}</td>
+                <td class="text-right">{{ formatCurrency(anestesia.valor) }}</td>
+                <td class="obs-cell">{{ anestesia.observacao || '-' }}</td>
+                <td class="text-center">
+                  <p-tag
+                    [value]="getStatusLabel(anestesia)"
+                    [severity]="getStatusAnestesia(anestesia)">
+                  </p-tag>
+                </td>
+                <td class="text-center">
+                  <div class="action-buttons">
+                    <p-button
+                      icon="pi pi-pencil"
+                      [rounded]="true"
+                      [text]="true"
+                      severity="info"
+                      (onClick)="editAnestesia(anestesia, historicoClinica!.clinica)">
+                    </p-button>
+                    <p-button
+                      icon="pi pi-trash"
+                      [rounded]="true"
+                      [text]="true"
+                      severity="danger"
+                      (onClick)="confirmDeleteAnestesia(anestesia)">
+                    </p-button>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="5" class="text-center">Nenhuma anestesia registrada</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+
+        <!-- Cards Mobile -->
+        <div class="historico-cards-mobile">
+          @for (anestesia of anestesiasHistorico(); track anestesia.id) {
+            <div class="anestesia-card">
+              <div class="anestesia-card-header">
+                <div class="anestesia-info">
+                  <span class="anestesia-data">{{ formatDate(anestesia.data) }}</span>
+                  <p-tag
+                    [value]="getStatusLabel(anestesia)"
+                    [severity]="getStatusAnestesia(anestesia)"
+                    [style]="{fontSize: '0.7rem'}">
+                  </p-tag>
+                </div>
+                <span class="anestesia-valor">{{ formatCurrency(anestesia.valor) }}</span>
+              </div>
+              @if (anestesia.observacao) {
+                <div class="anestesia-obs">
+                  <i class="pi pi-comment"></i>
+                  <span>{{ anestesia.observacao }}</span>
+                </div>
+              }
+              <div class="anestesia-card-actions">
+                <p-button
+                  icon="pi pi-pencil"
+                  label="Editar"
+                  [text]="true"
+                  severity="info"
+                  size="small"
+                  (onClick)="editAnestesia(anestesia, historicoClinica!.clinica)">
+                </p-button>
+                <p-button
+                  icon="pi pi-trash"
+                  label="Excluir"
+                  [text]="true"
+                  severity="danger"
+                  size="small"
+                  (onClick)="confirmDeleteAnestesia(anestesia)">
+                </p-button>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-historico">
+              <i class="pi pi-inbox"></i>
+              <p>Nenhuma anestesia registrada</p>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <ng-template #footer>
+      <div class="dialog-footer">
+        <p-button
+          label="Nova Anestesia"
+          icon="pi pi-plus"
+          [text]="true"
+          (onClick)="historicoClinica && openNewAnestesiaDialog(historicoClinica.clinica, $event)">
+        </p-button>
+        <p-button
+          label="Fechar"
+          icon="pi pi-times"
+          (onClick)="closeHistoricoDialog()">
+        </p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+</div>

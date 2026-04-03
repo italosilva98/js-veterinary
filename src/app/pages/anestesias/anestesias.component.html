@@ -1,0 +1,214 @@
+<div class="page-container">
+  <p-toast></p-toast>
+  <p-confirmDialog></p-confirmDialog>
+
+  <header class="page-header">
+    <div class="header-content">
+      <h1><i class="pi pi-list"></i> Anestesias</h1>
+      <p-button
+        icon="pi pi-plus"
+        label="Nova Anestesia"
+        (onClick)="openNew()"
+        [rounded]="true">
+      </p-button>
+    </div>
+  </header>
+
+  <!-- Filtros -->
+  <div class="filters-card">
+    <div class="filters-grid">
+      <div class="filter-item">
+        <label>Mês/Ano</label>
+        <p-datepicker
+          [(ngModel)]="filterDate"
+          view="month"
+          dateFormat="mm/yy"
+          [showIcon]="true"
+          (onSelect)="loadData()"
+          styleClass="w-full">
+        </p-datepicker>
+      </div>
+      <div class="filter-item">
+        <label>Clínica</label>
+        <p-select
+          [(ngModel)]="filterClinicaId"
+          [options]="clinicaOptions()"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Todas"
+          [showClear]="true"
+          (onChange)="applyFilters()"
+          styleClass="w-full">
+        </p-select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabela Desktop -->
+  <div class="table-card table-desktop">
+    <p-table
+      [value]="filteredAnestesias()"
+      [tableStyle]="{'min-width': '50rem'}"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[5, 10, 20]">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Data</th>
+          <th>Clínica</th>
+          <th class="text-right">Valor</th>
+          <th class="text-center">Ações</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-anestesia>
+        <tr>
+          <td>{{ formatDate(anestesia.data) }}</td>
+          <td>{{ anestesia.clinicaNome }}</td>
+          <td class="text-right">{{ formatCurrency(anestesia.valor) }}</td>
+          <td class="text-center">
+            <div class="action-buttons">
+              <p-button
+                icon="pi pi-pencil"
+                [rounded]="true"
+                [text]="true"
+                severity="info"
+                (onClick)="editAnestesia(anestesia)">
+              </p-button>
+              <p-button
+                icon="pi pi-trash"
+                [rounded]="true"
+                [text]="true"
+                severity="danger"
+                (onClick)="confirmDelete(anestesia)">
+              </p-button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="4" class="text-center">Nenhuma anestesia encontrada</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- Cards Mobile -->
+  <div class="cards-mobile">
+    @for (anestesia of filteredAnestesias(); track anestesia.id) {
+      <div class="anestesia-card">
+        <div class="anestesia-card-header">
+          <div class="anestesia-info">
+            <span class="anestesia-clinica">{{ anestesia.clinicaNome }}</span>
+            <span class="anestesia-data">{{ formatDate(anestesia.data) }}</span>
+          </div>
+          <span class="anestesia-valor">{{ formatCurrency(anestesia.valor) }}</span>
+        </div>
+        <div class="anestesia-card-actions">
+          <p-button
+            icon="pi pi-pencil"
+            label="Editar"
+            [text]="true"
+            severity="info"
+            size="small"
+            (onClick)="editAnestesia(anestesia)">
+          </p-button>
+          <p-button
+            icon="pi pi-trash"
+            label="Excluir"
+            [text]="true"
+            severity="danger"
+            size="small"
+            (onClick)="confirmDelete(anestesia)">
+          </p-button>
+        </div>
+      </div>
+    } @empty {
+      <div class="empty-message">
+        <i class="pi pi-inbox"></i>
+        <p>Nenhuma anestesia encontrada</p>
+      </div>
+    }
+  </div>
+
+  <!-- Modal de Formulário -->
+  <p-dialog
+    [(visible)]="dialogVisible"
+    [header]="editMode ? 'Editar Anestesia' : 'Nova Anestesia'"
+    [modal]="true"
+    [style]="{width: '95vw', maxWidth: '500px'}"
+    [draggable]="false"
+    [resizable]="false"
+    [closable]="true">
+
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="data">Data *</label>
+        <p-datepicker
+          id="data"
+          [(ngModel)]="form.data"
+          dateFormat="dd/mm/yy"
+          [showIcon]="true"
+          [showOnFocus]="false"
+          appendTo="body"
+          styleClass="w-full">
+        </p-datepicker>
+      </div>
+
+      <div class="form-field">
+        <label for="clinica">Clínica *</label>
+        <p-select
+          id="clinica"
+          [(ngModel)]="form.clinicaId"
+          [options]="clinicaOptions()"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Selecione a clínica"
+          appendTo="body"
+          styleClass="w-full">
+        </p-select>
+      </div>
+
+      <div class="form-field">
+        <label for="valor">Valor *</label>
+        <p-inputNumber
+          id="valor"
+          [(ngModel)]="form.valor"
+          mode="currency"
+          currency="BRL"
+          locale="pt-BR"
+          [minFractionDigits]="2"
+          [maxFractionDigits]="2"
+          placeholder="R$ 0,00"
+          styleClass="w-full">
+        </p-inputNumber>
+      </div>
+
+      <div class="form-field">
+        <label for="observacao">Observação</label>
+        <input
+          id="observacao"
+          type="text"
+          pInputText
+          [(ngModel)]="form.observacao"
+          class="w-full">
+      </div>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="dialog-footer">
+        <p-button
+          label="Cancelar"
+          icon="pi pi-times"
+          [text]="true"
+          (onClick)="closeDialog()">
+        </p-button>
+        <p-button
+          label="Salvar"
+          icon="pi pi-check"
+          (onClick)="saveAnestesia()">
+        </p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+</div>

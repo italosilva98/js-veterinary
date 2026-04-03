@@ -1,0 +1,409 @@
+<div class="page-container">
+  <p-toast></p-toast>
+  <p-confirmDialog></p-confirmDialog>
+
+  <header class="page-header">
+    <div class="header-content">
+      <h1><i class="pi pi-dollar"></i> Faturamento</h1>
+      <p-button
+        icon="pi pi-dollar"
+        label="Registrar Pagamento"
+        (onClick)="openPaymentDialog()"
+        [rounded]="true">
+      </p-button>
+    </div>
+  </header>
+
+  <!-- Cards de Clínicas com Pendências -->
+  <div class="clinicas-grid">
+    @for (clinica of filteredClinicas(); track clinica.id) {
+      <div class="clinica-card" [class.inativa]="!clinica.ativo">
+        <div class="clinica-header">
+          <h3>{{ clinica.nome }}</h3>
+          <div class="clinica-totals">
+            @if (getTotalExcedente(clinica.id) > 0) {
+              <div class="saldo-badge excedente-badge">
+                <i class="pi pi-wallet"></i>
+                Excedente acumulado: {{ formatCurrency(getTotalExcedente(clinica.id)) }}
+              </div>
+            }
+            <span class="total-label">Total Pendente:</span>
+            <span class="total-value" [class.zero]="getTotalPendente(clinica.id) === 0">
+              {{ formatCurrency(getTotalPendente(clinica.id)) }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Histórico por Mês (apenas pendentes) -->
+        <div class="historico-mensal">
+          <div class="historico-header">
+            <span>Mês</span>
+            <span>Receita</span>
+            <span>Pendente</span>
+          </div>
+          @for (mes of getHistoricoClinica(clinica.id); track mes.mesAno) {
+            <div class="historico-row">
+              <span class="mes-nome">{{ mes.mesNome }}</span>
+              <span class="mes-receita">{{ formatCurrency(mes.receita) }}</span>
+              <span class="mes-pendente">
+                {{ formatCurrency(mes.pendente) }}
+              </span>
+            </div>
+          } @empty {
+            <div class="historico-empty">
+              Nenhuma pendência
+            </div>
+          }
+        </div>
+      </div>
+    } @empty {
+      <div class="empty-state">
+        <i class="pi pi-check-circle"></i>
+        <h3>Nenhuma pendência!</h3>
+        <p>Todas as clínicas estão em dia</p>
+      </div>
+    }
+  </div>
+
+  <!-- Seção de Pagamentos Recentes -->
+  @if (pagamentosRecentes().length > 0) {
+    <section class="pagamentos-recentes-section">
+      <h2><i class="pi pi-history"></i> Pagamentos Recentes (últimos 30 dias)</h2>
+      <p class="section-subtitle">Clique para editar ou estornar um pagamento</p>
+
+      <div class="pagamentos-lista">
+        @for (item of pagamentosRecentes(); track item.anestesia.id) {
+          <div class="pagamento-card">
+            <div class="pagamento-info">
+              <div class="pagamento-header">
+                <span class="clinica-nome">{{ item.clinica?.nome || 'Clínica' }}</span>
+                <span class="data-anestesia">Anestesia: {{ formatDate(item.anestesia.data) }}</span>
+              </div>
+              @if (item.anestesia.observacao) {
+                <div class="pagamento-detalhes">
+                  <span class="observacao">{{ item.anestesia.observacao }}</span>
+                </div>
+              }
+              <div class="pagamento-valores">
+                <div class="valor-item">
+                  <span class="label">Valor Total:</span>
+                  <span class="valor">{{ formatCurrency(item.anestesia.valor) }}</span>
+                </div>
+                <div class="valor-item pago">
+                  <span class="label">Valor Pago:</span>
+                  <span class="valor">{{ formatCurrency(item.anestesia.valorPago || 0) }}</span>
+                </div>
+                @if ((item.anestesia.valorPago || 0) > item.anestesia.valor) {
+                  <div class="valor-item excedente">
+                    <span class="label"><i class="pi pi-wallet"></i> Excedente (saldo):</span>
+                    <span class="valor">+ {{ formatCurrency((item.anestesia.valorPago || 0) - item.anestesia.valor) }}</span>
+                  </div>
+                }
+                <div class="valor-item data">
+                  <span class="label">Data Pagamento:</span>
+                  <span class="valor">{{ formatDate(item.anestesia.dataPagamento!) }}</span>
+                </div>
+                <div class="valor-item meio">
+                  <span class="label">Meio:</span>
+                  <span class="valor">{{ getMeioPagamentoLabel(item.anestesia.meioPagamento) }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="pagamento-actions">
+              <p-button
+                icon="pi pi-pencil"
+                [rounded]="true"
+                [text]="true"
+                severity="info"
+                pTooltip="Editar Pagamento"
+                (onClick)="openEditPaymentDialog(item.anestesia)">
+              </p-button>
+              <p-button
+                icon="pi pi-undo"
+                [rounded]="true"
+                [text]="true"
+                severity="danger"
+                pTooltip="Estornar Pagamento"
+                (onClick)="estornarPagamento(item.anestesia)">
+              </p-button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Modal de Pagamento -->
+  <p-dialog
+    [(visible)]="paymentDialogVisible"
+    header="Registrar Pagamento"
+    [modal]="true"
+    [style]="{width: '95vw', maxWidth: '500px'}"
+    [draggable]="false"
+    [resizable]="false"
+    [closable]="true">
+
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="clinica">Clínica *</label>
+        <p-select
+          id="clinica"
+          [(ngModel)]="paymentForm.clinicaId"
+          [options]="clinicaPaymentOptions()"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Selecione a clínica"
+          (onChange)="onClinicaPaymentChange()"
+          appendTo="body"
+          styleClass="w-full">
+        </p-select>
+      </div>
+
+      @if (paymentForm.clinicaId) {
+        <div class="payment-info">
+          <div class="info-row">
+            <span class="info-label">Total Pendente:</span>
+            <span class="info-value pending">
+              {{ formatCurrency(getClinicaPendente(paymentForm.clinicaId)) }}
+            </span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Meses em aberto:</span>
+            <span class="info-value">{{ getMesesPendentes(paymentForm.clinicaId) }}</span>
+          </div>
+          @if (getTotalExcedente(paymentForm.clinicaId) > 0) {
+            <div class="info-row">
+              <span class="info-label">Excedente acumulado:</span>
+              <span class="info-value saldo">
+                {{ formatCurrency(getTotalExcedente(paymentForm.clinicaId)) }}
+              </span>
+            </div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="modoPagamento">Modo de Pagamento</label>
+          <p-select
+            id="modoPagamento"
+            [(ngModel)]="paymentForm.modoPagamento"
+            [options]="modoPagamentoOptions"
+            optionLabel="label"
+            optionValue="value"
+            (onChange)="onModoPagamentoChange()"
+            appendTo="body"
+            styleClass="w-full">
+          </p-select>
+        </div>
+
+        @if (paymentForm.modoPagamento === 'especifico') {
+          <div class="form-field">
+            <label for="anestesia">Anestesia *</label>
+            <p-select
+              id="anestesia"
+              [(ngModel)]="paymentForm.anestesiaId"
+              [options]="anestesiasPendentesClinica()"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Selecione a anestesia"
+              (onChange)="onAnestesiaChange()"
+              appendTo="body"
+              styleClass="w-full">
+            </p-select>
+          </div>
+        }
+      }
+
+      <div class="form-field">
+        <label for="valor">Valor do Pagamento *</label>
+        <p-inputNumber
+          id="valor"
+          [(ngModel)]="paymentForm.valor"
+          mode="currency"
+          currency="BRL"
+          locale="pt-BR"
+          [minFractionDigits]="2"
+          [maxFractionDigits]="2"
+          placeholder="R$ 0,00"
+          styleClass="w-full">
+        </p-inputNumber>
+      </div>
+
+      <div class="form-field">
+        <label for="dataPagamento">Data do Pagamento *</label>
+        <p-datepicker
+          id="dataPagamento"
+          [(ngModel)]="paymentForm.dataPagamento"
+          dateFormat="dd/mm/yy"
+          [showIcon]="true"
+          [showOnFocus]="false"
+          appendTo="body"
+          styleClass="w-full">
+        </p-datepicker>
+      </div>
+
+      <div class="form-field">
+        <label for="meioPagamento">Meio de Pagamento *</label>
+        <p-select
+          id="meioPagamento"
+          [(ngModel)]="paymentForm.meioPagamento"
+          [options]="meioPagamentoOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Selecione"
+          appendTo="body"
+          styleClass="w-full">
+        </p-select>
+      </div>
+
+      @if (paymentForm.clinicaId && paymentForm.valor && paymentForm.valor > 0) {
+        @if (paymentForm.modoPagamento === 'fifo') {
+          <div class="payment-preview">
+            <h4><i class="pi pi-info-circle"></i> Prévia do Pagamento</h4>
+            <p>O valor será abatido das anestesias mais antigas primeiro.</p>
+            @for (preview of getPaymentPreview(); track preview.mesAno) {
+              <div class="preview-row">
+                <span>{{ preview.mesNome }}</span>
+                <span>{{ formatCurrency(preview.valorAbatido) }}</span>
+              </div>
+            }
+          </div>
+        } @else if (paymentForm.anestesiaId) {
+          <div class="payment-preview">
+            <h4><i class="pi pi-info-circle"></i> Prévia do Pagamento</h4>
+            @if (getAnestesiaSelecionada(); as anestesia) {
+              <div class="preview-row">
+                <span>Valor da anestesia:</span>
+                <span>{{ formatCurrency(anestesia.valor) }}</span>
+              </div>
+              <div class="preview-row">
+                <span>Valor pendente:</span>
+                <span>{{ formatCurrency(getValorPendente(anestesia)) }}</span>
+              </div>
+              <div class="preview-row">
+                <span>Valor do pagamento:</span>
+                <span>{{ formatCurrency(paymentForm.valor || 0) }}</span>
+              </div>
+              @if (getExcedentePreview() > 0) {
+                <div class="preview-row excedente">
+                  <span><i class="pi pi-wallet"></i> Excedente (vai para saldo):</span>
+                  <span class="valor-excedente">+ {{ formatCurrency(getExcedentePreview()) }}</span>
+                </div>
+              }
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="dialog-footer">
+        <p-button
+          label="Cancelar"
+          icon="pi pi-times"
+          [text]="true"
+          (onClick)="closePaymentDialog()">
+        </p-button>
+        <p-button
+          label="Confirmar Pagamento"
+          icon="pi pi-check"
+          (onClick)="confirmPayment()"
+          [disabled]="!canConfirmPayment()">
+        </p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Modal de Edição de Pagamento -->
+  <p-dialog
+    [(visible)]="editPaymentDialogVisible"
+    header="Editar Pagamento"
+    [modal]="true"
+    [style]="{width: '95vw', maxWidth: '450px'}"
+    [draggable]="false"
+    [resizable]="false"
+    [closable]="true">
+
+    @if (editingAnestesia) {
+      <div class="edit-info">
+        <div class="info-row">
+          <span class="label">Data Anestesia:</span>
+          <span class="value">{{ formatDate(editingAnestesia.data) }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Valor Total:</span>
+          <span class="value">{{ formatCurrency(editingAnestesia.valor) }}</span>
+        </div>
+        @if (editingAnestesia.observacao) {
+          <div class="info-row">
+            <span class="label">Observação:</span>
+            <span class="value">{{ editingAnestesia.observacao }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="editValorPago">Valor Pago *</label>
+          <p-inputNumber
+            id="editValorPago"
+            [(ngModel)]="editPaymentForm.valorPago"
+            mode="currency"
+            currency="BRL"
+            locale="pt-BR"
+            [minFractionDigits]="2"
+            [maxFractionDigits]="2"
+            [min]="0"
+            [max]="editingAnestesia.valor"
+            placeholder="R$ 0,00"
+            styleClass="w-full">
+          </p-inputNumber>
+          <small class="hint">Máximo: {{ formatCurrency(editingAnestesia.valor) }}</small>
+        </div>
+
+        <div class="form-field">
+          <label for="editDataPagamento">Data do Pagamento *</label>
+          <p-datepicker
+            id="editDataPagamento"
+            [(ngModel)]="editPaymentForm.dataPagamento"
+            dateFormat="dd/mm/yy"
+            [showIcon]="true"
+            [showOnFocus]="false"
+            appendTo="body"
+            styleClass="w-full">
+          </p-datepicker>
+        </div>
+
+        <div class="form-field">
+          <label for="editMeioPagamento">Meio de Pagamento *</label>
+          <p-select
+            id="editMeioPagamento"
+            [(ngModel)]="editPaymentForm.meioPagamento"
+            [options]="meioPagamentoOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Selecione"
+            appendTo="body"
+            styleClass="w-full">
+          </p-select>
+        </div>
+      </div>
+    }
+
+    <ng-template pTemplate="footer">
+      <div class="dialog-footer">
+        <p-button
+          label="Cancelar"
+          icon="pi pi-times"
+          [text]="true"
+          (onClick)="closeEditPaymentDialog()">
+        </p-button>
+        <p-button
+          label="Salvar"
+          icon="pi pi-check"
+          (onClick)="saveEditPayment()"
+          [disabled]="!canSaveEditPayment()">
+        </p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+</div>

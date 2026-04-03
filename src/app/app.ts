@@ -1,12 +1,20 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { SeedService } from './core/services/data/seed.service';
 
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet],
-  templateUrl: './app.html',
-  styleUrl: './app.scss'
+  template: `<router-outlet />`,
+  styles: []
 })
-export class App {
-  protected readonly title = signal('ProjetoJS');
+export class App implements OnInit {
+  private seedService = inject(SeedService);
+
+  ngOnInit() {
+    // Carrega dados de demonstração se não existirem
+    // if (!this.seedService.hasSeedData()) {
+    //   this.seedService.seedAll();
+    // }
+  }
 }
